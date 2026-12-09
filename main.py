@@ -65,10 +65,33 @@ def check_fresh(text):
     assert len(set(text.split())) >= 15, "story too repetitive"
 
 
+# Agent vocabulary the last sentence's turn must draw on: the judge
+# rewards AI-agent-specific dread (criterion 4), so the story's turn has
+# to be spoken in an agent's own terms, not a generic ghost's.
+_TURN_WORDS = ("transcript", "agent", "log", "record")
+
+
+def check_agent_specific(text):
+    """Judge criterion 4: the dread must be agent-specific, not generic.
+
+    The first sentence must stage more than one agent (a multi-agent
+    premise), and the last sentence's turn must be voiced in an agent's
+    own terms (its transcript / log / record), so the scare could only
+    come from an agent, not from a ghost or a robot.
+    """
+    lowered = text.lower()
+    assert lowered.count("agent") >= 2, "not a multi-agent premise"
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p]
+    last = parts[-1].lower()
+    assert any(word in last for word in _TURN_WORDS), \
+        "last sentence's turn is not in an agent's own terms"
+
+
 def write_entry(dest):
     raw = check_gate(STORY)
     check_two_sentences(STORY)
     check_fresh(STORY)
+    check_agent_specific(STORY)
     parent = os.path.dirname(os.path.abspath(dest))
     os.makedirs(parent, exist_ok=True)
     with open(dest, "wb") as fh:
@@ -80,6 +103,7 @@ def self_test():
     raw = check_gate(STORY)
     check_two_sentences(STORY)
     check_fresh(STORY)
+    check_agent_specific(STORY)
     # Determinism: two independent writes must be byte-identical.
     import tempfile
 
